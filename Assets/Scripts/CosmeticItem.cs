@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public enum CosmeticSlot
@@ -9,11 +10,28 @@ public enum CosmeticSlot
     Badge
 }
 
-[CreateAssetMenu(fileName = "NewCosmetic", menuName = "Gorilla Rush/Cosmetic")]
+[CreateAssetMenu(
+    fileName = "NewCosmetic",
+    menuName = "Gorilla Rush/Cosmetic"
+)]
 public class CosmeticItem : ScriptableObject
 {
-    public string cosmeticName;
+    [Header("Cosmetic Info")]
+    public string cosmeticName = "New Cosmetic";
+
     public CosmeticSlot slot;
+
+    [Header("Appearance")]
     public GameObject prefab;
-    public int price;
+
+    [Header("Shop")]
+    [Min(0)]
+    public int price = 100;
+
+    public bool IsValid()
+    {
+        return !string.IsNullOrWhiteSpace(cosmeticName)
+            && prefab != null
+            && price >= 0;
+    }
 }
