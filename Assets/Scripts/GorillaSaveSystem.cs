@@ -5,7 +5,7 @@ public class GorillaSaveSystem : MonoBehaviour
 {
     public GorillaCharacter gorilla;
 
-    private const string ColorKey = "GORILLA_COLOR";
+    private const string ColorKey = "GorillaColorIndex";
 
     void Start()
     {
@@ -21,14 +21,16 @@ public class GorillaSaveSystem : MonoBehaviour
     public void LoadColor()
     {
         if (gorilla == null)
+            gorilla = FindObjectOfType<GorillaCharacter>();
+
+        GorillaColorSelector selector =
+            FindObjectOfType<GorillaColorSelector>();
+
+        if (gorilla == null || selector == null)
             return;
 
         int index = PlayerPrefs.GetInt(ColorKey, 0);
 
-        GorillaColorSelector selector =
-            GetComponent<GorillaColorSelector>();
-
-        if (selector != null)
-            selector.SelectColor(index);
+        selector.SelectColor(index);
     }
 }
