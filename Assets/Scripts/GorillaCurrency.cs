@@ -9,14 +9,19 @@ public class GorillaCurrency : MonoBehaviour
 
     void Awake()
     {
-        Coins = PlayerPrefs.GetInt(CoinsKey, 0);
+        Load();
     }
 
     public void AddCoins(int amount)
     {
-        if (amount <= 0) return;
+        if (amount <= 0)
+            return;
 
-        Coins += amount;
+        Coins = (int)Mathf.Min(
+            (long)Coins + amount,
+            int.MaxValue
+        );
+
         Save();
     }
 
@@ -27,7 +32,22 @@ public class GorillaCurrency : MonoBehaviour
 
         Coins -= amount;
         Save();
+
         return true;
+    }
+
+    public void ResetCoins()
+    {
+        Coins = 0;
+        Save();
+    }
+
+    public void Load()
+    {
+        Coins = Mathf.Max(
+            0,
+            PlayerPrefs.GetInt(CoinsKey, 0)
+        );
     }
 
     void Save()
