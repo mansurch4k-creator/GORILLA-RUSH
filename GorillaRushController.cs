@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -12,6 +13,10 @@ public class GorillaRushController : MonoBehaviour
     public float maxSpeed = 8f;
     public float jumpForce = 5.5f;
     public float moveForce = 28f;
+
+    [Header("Mobile")]
+    public Vector2 mobileMoveInput;
+    private bool mobileJumpRequested;
 
     private Rigidbody rb;
     private Vector3 lastLeft;
@@ -33,6 +38,18 @@ public class GorillaRushController : MonoBehaviour
             lastRight = rightHand.position;
     }
 
+    // Called by the mobile joystick
+    public void SetMobileInput(Vector2 input)
+    {
+        mobileMoveInput = Vector2.ClampMagnitude(input, 1f);
+    }
+
+    // Called by the mobile jump button
+    public void RequestMobileJump()
+    {
+        mobileJumpRequested = true;
+    }
+
     void FixedUpdate()
     {
         if (leftHand != null)
@@ -42,7 +59,7 @@ public class GorillaRushController : MonoBehaviour
             MoveHand(rightHand, ref lastRight);
 
         if (leftHand == null && rightHand == null)
-            DesktopMovement();
+            DesktopAndMobileMovement();
 
         LimitSpeed();
     }
@@ -62,7 +79,6 @@ public class GorillaRushController : MonoBehaviour
             {
                 Vector3 force = -movement.normalized * pushStrength;
                 force = Vector3.ProjectOnPlane(force, hit.normal);
-
                 rb.AddForce(force, ForceMode.VelocityChange);
             }
         }
@@ -70,33 +86,41 @@ public class GorillaRushController : MonoBehaviour
         previous = hand.position;
     }
 
-    void DesktopMovement()
+    void DesktopAndMobileMovement()
     {
-        float x = Input.GetAxisRaw("Horizontal");
-        float z = Input.GetAxisRaw("Vertical");
+        float x = Input.GetAxisRaw("Horizontal") + mobileMoveInput.x;
+        float z = Input.GetAxisRaw("Vertical") + mobileMoveInput.y;
 
         Vector3 direction =
-            transform.right * x +
-            transform.forward * z;
+            transform.right * Mathf.Clamp(x, -1f, 1f) +
+            transform.forward * Mathf.Clamp(z, -1f, 1f);
 
-        rb.AddForce(
-            direction.normalized * moveForce * Time.fixedDeltaTime,
-            ForceMode.Acceleration
-        );
+        if (direction.sqrMagnitude > 1f)
+            direction.Normalize();
 
-        if (Input.GetKey(KeyCode.Space))
+        rb.AddForce(direction * moveForce, ForceMode.Acceleration);
+
+        bool jumpPressed =
+            Input.GetKey(KeyCode.Space) || mobileJumpRequested;
+
+        if (jumpPressed && IsGrounded())
         {
-            if (Physics.Raycast(
-                transform.position,
-                Vector3.down,
-                1.1f))
-            {
-                rb.AddForce(
-                    Vector3.up * jumpForce,
-                    ForceMode.VelocityChange
-                );
-            }
+            rb.AddForce(
+                Vector3.up * jumpForce,
+                ForceMode.VelocityChange
+            );
         }
+
+        mobileJumpRequested = false;
+    }
+
+    bool IsGrounded()
+    {
+        return Physics.Raycast(
+            transform.position + Vector3.up * 0.1f,
+            Vector3.down,
+            1.2f
+        );
     }
 
     void LimitSpeed()
