@@ -9,23 +9,36 @@ public class GorillaAudioManager : MonoBehaviour
     public AudioClip movementSound;
     public AudioClip forestAmbience;
 
-    private AudioSource source;
+    [Header("Volume")]
+    [Range(0f, 1f)]
+    public float effectsVolume = 1f;
+
+    [Range(0f, 1f)]
+    public float ambienceVolume = 0.35f;
+
+    private AudioSource effectsSource;
+    private AudioSource movementSource;
     private AudioSource ambienceSource;
 
     void Awake()
     {
-        source = gameObject.AddComponent<AudioSource>();
+        effectsSource = gameObject.AddComponent<AudioSource>();
+        movementSource = gameObject.AddComponent<AudioSource>();
         ambienceSource = gameObject.AddComponent<AudioSource>();
 
-        source.playOnAwake = false;
+        effectsSource.playOnAwake = false;
 
-        ambienceSource.loop = true;
+        movementSource.playOnAwake = false;
+        movementSource.loop = true;
+
         ambienceSource.playOnAwake = false;
-        ambienceSource.volume = 0.35f;
+        ambienceSource.loop = true;
     }
 
     void Start()
     {
+        ambienceSource.volume = ambienceVolume;
+
         if (forestAmbience != null)
         {
             ambienceSource.clip = forestAmbience;
@@ -45,23 +58,33 @@ public class GorillaAudioManager : MonoBehaviour
 
     public void PlayMovement()
     {
-        if (movementSound != null && !source.isPlaying)
-        {
-            source.clip = movementSound;
-            source.loop = true;
-            source.Play();
-        }
+        if (movementSound == null || movementSource.isPlaying)
+            return;
+
+        movementSource.clip = movementSound;
+        movementSource.volume = effectsVolume;
+        movementSource.Play();
     }
 
     public void StopMovement()
     {
-        source.Stop();
-        source.loop = false;
+        movementSource.Stop();
     }
 
     void PlaySound(AudioClip clip)
     {
         if (clip != null)
-            source.PlayOneShot(clip);
+            effectsSource.PlayOneShot(clip, effectsVolume);
+    }
+
+    public void SetAmbienceVolume(float volume)
+    {
+        ambienceVolume = Mathf.Clamp01(volume);
+        ambienceSource.volume = ambienceVolume;
+    }
+
+    public void StopAmbience()
+    {
+        ambienceSource.Stop();
     }
 }
