@@ -3,8 +3,18 @@ using UnityEngine;
 
 public class GorillaSettings : MonoBehaviour
 {
+    [Header("References")]
     public MobileCamera mobileCamera;
-    public AudioListener audioListener;
+
+    [Header("Current Settings")]
+    [Range(0.05f, 1f)]
+    public float sensitivity = 0.15f;
+
+    [Range(0f, 1f)]
+    public float volume = 1f;
+
+    public int quality = 2;
+    public bool vibrationEnabled = true;
 
     private const string SensitivityKey = "GR_SENSITIVITY";
     private const string VolumeKey = "GR_VOLUME";
@@ -13,60 +23,76 @@ public class GorillaSettings : MonoBehaviour
 
     void Start()
     {
+        if (mobileCamera == null)
+            mobileCamera = FindObjectOfType<MobileCamera>();
+
         LoadSettings();
     }
 
     public void SetSensitivity(float value)
     {
-        if (mobileCamera != null)
-            mobileCamera.sensitivity = Mathf.Clamp(value, 0.05f, 1f);
+        sensitivity = Mathf.Clamp(value, 0.05f, 1f);
 
-        PlayerPrefs.SetFloat(SensitivityKey, value);
+        if (mobileCamera != null)
+            mobileCamera.sensitivity = sensitivity;
+
+        PlayerPrefs.SetFloat(SensitivityKey, sensitivity);
         PlayerPrefs.Save();
     }
 
     public void SetVolume(float value)
     {
-        AudioListener.volume = Mathf.Clamp01(value);
+        volume = Mathf.Clamp01(value);
+        AudioListener.volume = volume;
 
-        PlayerPrefs.SetFloat(VolumeKey, value);
+        PlayerPrefs.SetFloat(VolumeKey, volume);
         PlayerPrefs.Save();
     }
 
     public void SetQuality(int index)
     {
-        QualitySettings.SetQualityLevel(
-            Mathf.Clamp(index, 0, QualitySettings.names.Length - 1)
+        quality = Mathf.Clamp(
+            index, 0, QualitySettings.names.Length - 1
         );
 
-        PlayerPrefs.SetInt(QualityKey, index);
+        QualitySettings.SetQualityLevel(quality);
+
+        PlayerPrefs.SetInt(QualityKey, quality);
         PlayerPrefs.Save();
     }
 
     public void SetVibration(bool enabled)
     {
-        PlayerPrefs.SetInt(VibrationKey, enabled ? 1 : 0);
+        vibrationEnabled = enabled;
+
+        PlayerPrefs.SetInt(
+            VibrationKey,
+            vibrationEnabled ? 1 : 0
+        );
+
         PlayerPrefs.Save();
     }
 
-    void LoadSettings()
+    public void LoadSettings()
     {
-        float sensitivity =
-            PlayerPrefs.GetFloat(SensitivityKey, 0.15f);
-
-        float volume =
-            PlayerPrefs.GetFloat(VolumeKey, 1f);
-
-        int quality =
-            PlayerPrefs.GetInt(QualityKey, 2);
-
-        if (mobileCamera != null)
-            mobileCamera.sensitivity = sensitivity;
-
-        AudioListener.volume = volume;
-
-        QualitySettings.SetQualityLevel(
-            Mathf.Clamp(quality, 0, QualitySettings.names.Length - 1)
+        sensitivity = PlayerPrefs.GetFloat(
+            SensitivityKey, 0.15f
         );
+
+        volume = PlayerPrefs.GetFloat(
+            VolumeKey, 1f
+        );
+
+        quality = PlayerPrefs.GetInt(
+            QualityKey, 2
+        );
+
+        vibrationEnabled = PlayerPrefs.GetInt(
+            VibrationKey, 1
+        ) == 1;
+
+        SetSensitivity(sensitivity);
+        SetVolume(volume);
+        SetQuality(quality);
     }
 }
